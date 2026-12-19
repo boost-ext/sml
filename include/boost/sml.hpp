@@ -3412,7 +3412,8 @@ constexpr void recurse_composite(TSubs &, aux::false_type) {}
 template <class T, class TSubs>
 constexpr void recurse_composite(TSubs &subs, aux::true_type) {
   using sm_impl_t = aux::apply_t<back::sm_impl, T>;
-  update_composite_states<sm_impl_t>(subs, aux::false_type{});
+  update_composite_states<sm_impl_t>(subs, typename sm_impl_t::has_history_states{},
+                                     typename sm_impl_t::history_states_t{});
 }
 template <class SM, class TDeps, class TSubs, class TSrcState, class TDstState>
 constexpr void update_current_state(SM &, TDeps &deps, TSubs &, typename SM::state_t &current_state,
