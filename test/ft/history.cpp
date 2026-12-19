@@ -204,3 +204,45 @@ test history_region = [] {
   expect(sm.is(state<sub>));
   expect(sm.is<decltype(state<sub>)>(s2, idle2));  // history for region 1
 };
+
+test history_nested_sub = [] {
+  struct inner {
+    auto operator()() noexcept {
+      using namespace sml;
+      return make_transition_table(idle(H) + event<e1> = s1);
+    }
+  };
+
+  struct middle {
+    auto operator()() noexcept {
+      using namespace sml;
+      return make_transition_table(*state<inner> + event<e2> = s2);
+    }
+  };
+
+  struct c {
+    auto operator()() noexcept {
+      using namespace sml;
+
+      // clang-format off
+      return make_transition_table(
+         *state<middle> + event<e3> = s3
+        , s3 + event<e4> = state<middle>
+      );
+      // clang-format on
+    }
+  };
+
+  using namespace sml;
+
+  sml::sm<c> sm;
+  expect(sm.is<decltype(state<inner>)>(idle));
+
+  sm.process_event(e1());
+  expect(sm.is<decltype(state<inner>)>(s1));
+
+  sm.process_event(e3());
+  sm.process_event(e4());
+  expect(sm.is(state<middle>));
+  expect(sm.is<decltype(state<inner>)>(s1));  // history
+};
